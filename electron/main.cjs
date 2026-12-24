@@ -1,5 +1,14 @@
-const { app, BrowserWindow, ipcMain, screen } = require('electron')
+const {
+  app,
+  BrowserWindow,
+  Menu,
+  Tray,
+  ipcMain,
+  nativeImage,
+  screen,
+} = require('electron')
 const path = require('node:path')
+const { randomUUID } = require('node:crypto')
 const notesDb = require('./db.cjs')
 
 // 固定应用名，让 userData 目录统一为 %APPDATA%\便签（开发版与打包版一致）
@@ -51,6 +60,35 @@ function createWindow() {
 }
 
 const pinWindows = new Map()
+
+let tray = null
+
+function showMainWindow() {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    if (mainWindow.isMinimized()) mainWindow.restore()
+    mainWindow.show()
+    mainWindow.focus()
+  } else {
+    createWindow()
+  }
+}
+
+function createTray() {
+  const icon = nativeImage.createFromPath(
+    path.join(__dirname, 'assets', 'tray.ico'),
+  )
+  tray = new Tray(icon)
+  tray.setToolTip('便签')
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: '显示便笺列表', click: () => showMainWindow() },
+      { label: '新建便签', click: () => createPinnedNote() },
+      { type: 'separator' },
+      { label: '退出', click: () => app.quit() },
+    ]),
+  )
+  tray.on('click', () => showMainWindow())
+}
 
 function broadcast(channel, payload, excludeWebContentsId) {
   for (const win of BrowserWindow.getAllWindows()) {
@@ -111,6 +149,22 @@ function closePinWindow(noteId) {
   if (win && !win.isDestroyed()) win.close()
 }
 
+/** 快速新建一条便签并钉在桌面 */
+function createPinnedNote() {
+  const now = Date.now()
+  const note = {
+    id: randomUUID(),
+    title: '',
+    content: '',
+    pinned: true,
+    createdAt: now,
+    updatedAt: now,
+  }
+  notesDb.save(note)
+  openPinWindow(note.id)
+  broadcast('notes:created', note)
+}
+
 function registerIpc() {
   ipcMain.handle('notes:list', (_event, filters) => notesDb.list(filters))
   ipcMain.handle('notes:get', (_event, id) => notesDb.get(id))
@@ -135,6 +189,9 @@ function registerIpc() {
     return pinned
   })
 
+  ipcMain.on('main:show', () => showMainWindow())
+  ipcMain.on('pin:create', () => createPinnedNote())
+
   ipcMain.on('window:minimize', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.minimize()
   })
@@ -152,6 +209,7 @@ function registerIpc() {
 app.whenReady().then(() => {
   initDb()
   registerIpc()
+  createTray()
   createWindow()
 
   // 恢复上次钉在桌面的便签
@@ -165,5 +223,5 @@ app.whenReady().then(() => {
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit()
+  // 应用常驻托盘，关闭全部窗口不退出；通过托盘菜单「退出」结束进程
 })

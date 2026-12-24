@@ -54,6 +54,7 @@ function MainApp() {
   const [search, setSearch] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [date, setDate] = useState('')
+  const [listTick, setListTick] = useState(0)
   const saveTimer = useRef<number | undefined>(undefined)
   const pendingNote = useRef<Note | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
@@ -76,7 +77,7 @@ function MainApp() {
     return () => {
       cancelled = true
     }
-  }, [debouncedSearch, date])
+  }, [debouncedSearch, date, listTick])
 
   useEffect(() => {
     window.desktop?.window.onMaximizeChange(setMaximized)
@@ -89,6 +90,10 @@ function MainApp() {
     })
     window.desktop?.pin.onChanged(({ id, pinned }) => {
       setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned } : n)))
+    })
+    window.desktop?.notes.onCreated(() => {
+      // 托盘 / 钉窗快速新建的便签，重新拉取列表
+      setListTick((t) => t + 1)
     })
   }, [])
 
@@ -417,17 +422,41 @@ function PinNote({ noteId }: { noteId: string }) {
           </svg>
           钉在桌面
         </span>
-        <button
-          type="button"
-          className="pin-close"
-          aria-label="取消钉住"
-          title="取消钉住"
-          onClick={() => window.desktop?.pin.toggle(noteId)}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M7 7l10 10M17 7L7 17" />
-          </svg>
-        </button>
+        <div className="pin-actions">
+          <button
+            type="button"
+            className="pin-action"
+            aria-label="便笺列表"
+            title="便笺列表"
+            onClick={() => window.desktop?.pin.showMain()}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 7h14M5 12h14M5 17h14" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="pin-action"
+            aria-label="新建便签"
+            title="新建便签"
+            onClick={() => window.desktop?.pin.create()}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="pin-close"
+            aria-label="取消钉住"
+            title="取消钉住"
+            onClick={() => window.desktop?.pin.toggle(noteId)}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 7l10 10M17 7L7 17" />
+            </svg>
+          </button>
+        </div>
       </div>
       <input
         className="pin-title"

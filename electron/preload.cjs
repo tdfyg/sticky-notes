@@ -10,6 +10,10 @@ contextBridge.exposeInMainWorld('desktop', {
       ipcRenderer.removeAllListeners('notes:saved')
       ipcRenderer.on('notes:saved', (_event, note) => callback(note))
     },
+    onCreated: (callback) => {
+      ipcRenderer.removeAllListeners('notes:created')
+      ipcRenderer.on('notes:created', (_event, note) => callback(note))
+    },
   },
   pin: {
     toggle: (id) => ipcRenderer.invoke('pin:toggle', id),
@@ -17,6 +21,8 @@ contextBridge.exposeInMainWorld('desktop', {
       ipcRenderer.removeAllListeners('pin:changed')
       ipcRenderer.on('pin:changed', (_event, change) => callback(change))
     },
+    create: () => ipcRenderer.send('pin:create'),
+    showMain: () => ipcRenderer.send('main:show'),
   },
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),

@@ -581,6 +581,14 @@
   height: 12px;
 }
 
+.pin-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.pin-action,
 .pin-close {
   display: grid;
   place-items: center;
@@ -592,14 +600,15 @@
   background: transparent;
   color: #a08a4f;
   cursor: pointer;
-  -webkit-app-region: no-drag;
 }
 
+.pin-action:hover,
 .pin-close:hover {
   background: rgba(160, 130, 60, 0.18);
   color: #7a6530;
 }
 
+.pin-action svg,
 .pin-close svg {
   width: 12px;
   height: 12px;
