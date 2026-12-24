@@ -243,22 +243,29 @@ function registerIpc() {
   })
 }
 
-app.whenReady().then(() => {
-  initDb()
-  registerIpc()
-  createTray()
-  createWindow()
+// 单实例：已有实例在运行时，新实例直接退出，并唤起已有实例的主窗口
+if (!app.requestSingleInstanceLock()) {
+  app.quit()
+} else {
+  app.on('second-instance', () => showMainWindow())
 
-  // 恢复上次钉在桌面的便签
-  for (const note of notesDb.list()) {
-    if (note.pinned) openPinWindow(note.id)
-  }
+  app.whenReady().then(() => {
+    initDb()
+    registerIpc()
+    createTray()
+    createWindow()
 
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    // 恢复上次钉在桌面的便签
+    for (const note of notesDb.list()) {
+      if (note.pinned) openPinWindow(note.id)
+    }
+
+    app.on('activate', () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
   })
-})
 
-app.on('window-all-closed', () => {
-  // 应用常驻托盘，关闭全部窗口不退出；通过托盘菜单「退出」结束进程
-})
+  app.on('window-all-closed', () => {
+    // 应用常驻托盘，关闭全部窗口不退出；通过托盘菜单「退出」结束进程
+  })
+}
