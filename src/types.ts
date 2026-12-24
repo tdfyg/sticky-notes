@@ -2,14 +2,22 @@ export interface Note {
   id: string
   title: string
   content: string
+  pinned: boolean
   createdAt: number
   updatedAt: number
 }
 
+export interface NoteFilters {
+  query?: string
+  date?: string
+}
+
 interface DesktopApi {
   notes: {
-    load: () => Promise<Note[]>
-    save: (notes: Note[]) => Promise<boolean>
+    list: (filters?: NoteFilters) => Promise<Note[]>
+    get: (id: string) => Promise<Note | null>
+    save: (note: Note) => Promise<boolean>
+    remove: (id: string) => Promise<void>
   }
   window: {
     minimize: () => void

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
-import { isDesktop, loadNotes, saveNotes } from './noteStore'
+import { isDesktop, listNotes, removeNote, saveNote } from './noteStore'
 import type { Note } from './types'
 
 const SAVE_DELAY = 400
@@ -11,6 +11,7 @@ function createNote(): Note {
     id: crypto.randomUUID(),
     title: '',
     content: '',
+    pinned: false,
     createdAt: now,
     updatedAt: now,
   }
@@ -45,12 +46,12 @@ function App() {
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [maximized, setMaximized] = useState(false)
   const saveTimer = useRef<number | undefined>(undefined)
-  const pendingNotes = useRef<Note[] | null>(null)
+  const pendingNote = useRef<Note | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let cancelled = false
-    loadNotes().then((list) => {
+    listNotes().then((list) => {
       if (cancelled) return
       setNotes(list)
       setActiveId(list[0]?.id ?? null)
@@ -65,45 +66,44 @@ function App() {
     window.desktop?.window.onMaximizeChange(setMaximized)
   }, [])
 
-  const scheduleSave = useCallback((next: Note[]) => {
-    pendingNotes.current = next
+  const scheduleSave = useCallback((note: Note) => {
+    pendingNote.current = note
     setSaveState('saving')
     window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => {
-      const toSave = pendingNotes.current
-      pendingNotes.current = null
+      const toSave = pendingNote.current
+      pendingNote.current = null
       if (!toSave) return
-      saveNotes(toSave).then(() => setSaveState('saved'))
+      saveNote(toSave).then(() => setSaveState('saved'))
     }, SAVE_DELAY)
   }, [])
 
-  const handleCreate = () => {
+  const handleCreate = async () => {
     const note = createNote()
-    const next = [note, ...notes]
-    setNotes(next)
+    await saveNote(note)
+    setNotes([note, ...notes])
     setActiveId(note.id)
-    scheduleSave(next)
     requestAnimationFrame(() => titleRef.current?.focus())
   }
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     const target = notes.find((n) => n.id === id)
     if (!target) return
     const label = target.title.trim() || '未命名便签'
     if (!window.confirm(`确定删除便签「${label}」？`)) return
+    await removeNote(id)
     const next = notes.filter((n) => n.id !== id)
     setNotes(next)
     if (activeId === id) setActiveId(next[0]?.id ?? null)
-    scheduleSave(next)
   }
 
   const updateActive = (patch: Partial<Pick<Note, 'title' | 'content'>>) => {
     if (!activeId) return
-    const next = notes.map((n) =>
-      n.id === activeId ? { ...n, ...patch, updatedAt: Date.now() } : n,
-    )
-    setNotes(next)
-    scheduleSave(next)
+    const current = notes.find((n) => n.id === activeId)
+    if (!current) return
+    const nextNote: Note = { ...current, ...patch, updatedAt: Date.now() }
+    setNotes((prev) => prev.map((n) => (n.id === activeId ? nextNote : n)))
+    scheduleSave(nextNote)
   }
 
   const activeNote = notes.find((n) => n.id === activeId) ?? null

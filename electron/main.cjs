@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain } = require('electron')
 const path = require('node:path')
-const fs = require('node:fs/promises')
+const notesDb = require('./db.cjs')
 
 // 固定应用名，让 userData 目录统一为 %APPDATA%\便签（开发版与打包版一致）
 app.setName('便签')
@@ -11,27 +11,9 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173'
 
 let mainWindow = null
 
-function notesFile() {
-  return path.join(app.getPath('userData'), 'notes.json')
-}
-
-async function loadNotes() {
-  try {
-    const raw = await fs.readFile(notesFile(), 'utf-8')
-    const data = JSON.parse(raw)
-    return Array.isArray(data) ? data : []
-  } catch {
-    return []
-  }
-}
-
-async function saveNotes(notes) {
-  const file = notesFile()
-  const tmp = `${file}.tmp`
-  await fs.mkdir(path.dirname(file), { recursive: true })
-  await fs.writeFile(tmp, JSON.stringify(notes, null, 2), 'utf-8')
-  await fs.rename(tmp, file)
-  return true
+function initDb() {
+  const dir = app.getPath('userData')
+  notesDb.init(path.join(dir, 'notes.db'), path.join(dir, 'notes.json'))
 }
 
 function createWindow() {
@@ -69,8 +51,10 @@ function createWindow() {
 }
 
 function registerIpc() {
-  ipcMain.handle('notes:load', () => loadNotes())
-  ipcMain.handle('notes:save', (_event, notes) => saveNotes(notes))
+  ipcMain.handle('notes:list', (_event, filters) => notesDb.list(filters))
+  ipcMain.handle('notes:get', (_event, id) => notesDb.get(id))
+  ipcMain.handle('notes:save', (_event, note) => notesDb.save(note))
+  ipcMain.handle('notes:delete', (_event, id) => notesDb.remove(id))
 
   ipcMain.on('window:minimize', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.minimize()
@@ -87,6 +71,7 @@ function registerIpc() {
 }
 
 app.whenReady().then(() => {
+  initDb()
   registerIpc()
   createWindow()
 
