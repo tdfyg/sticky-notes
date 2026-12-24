@@ -480,8 +480,8 @@ function PinNote({ noteId }: { noteId: string }) {
           <button
             type="button"
             className="pin-action"
-            aria-label="便笺列表"
-            title="便笺列表"
+            aria-label="便签列表"
+            title="便签列表"
             onClick={() => window.desktop?.pin.showMain()}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -135,7 +135,7 @@ function createTray() {
   tray.setToolTip('便签')
   tray.setContextMenu(
     Menu.buildFromTemplate([
-      { label: '显示便笺列表', click: () => showMainWindow() },
+      { label: '显示便签列表', click: () => showMainWindow() },
       { label: '新建便签', click: () => createPinnedNote() },
       { type: 'separator' },
       { label: '退出', click: () => app.quit() },
