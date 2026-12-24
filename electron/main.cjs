@@ -6,6 +6,7 @@ const {
   ipcMain,
   nativeImage,
   screen,
+  shell,
 } = require('electron')
 const path = require('node:path')
 const fs = require('node:fs')
@@ -62,6 +63,22 @@ function initDb() {
   notesDb.init(dbFile, path.join(dir, 'notes.json'))
 }
 
+/** 外部链接交给系统浏览器打开，阻止窗口内跳转 */
+function setupLinks(win) {
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      shell.openExternal(url)
+    }
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (event, url) => {
+    event.preventDefault()
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      shell.openExternal(url)
+    }
+  })
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1080,
@@ -80,6 +97,7 @@ function createWindow() {
   })
 
   mainWindow.once('ready-to-show', () => mainWindow?.show())
+  setupLinks(mainWindow)
   mainWindow.on('maximize', () =>
     mainWindow?.webContents.send('window:maximized', true),
   )
@@ -163,6 +181,7 @@ function openPinWindow(noteId) {
     },
   })
   pinWindows.set(noteId, win)
+  setupLinks(win)
   win.once('ready-to-show', () => win.show())
   win.on('closed', () => {
     pinWindows.delete(noteId)
@@ -245,11 +264,13 @@ function registerIpc() {
 
 // 单实例：已有实例在运行时，新实例直接退出，并唤起已有实例的主窗口
 if (!app.requestSingleInstanceLock()) {
+  console.error('[app] 已存在运行中的实例，本次启动退出')
   app.quit()
 } else {
   app.on('second-instance', () => showMainWindow())
 
   app.whenReady().then(() => {
+    console.log('[app] ready')
     initDb()
     registerIpc()
     createTray()

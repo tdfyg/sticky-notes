@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import Markdown from 'react-markdown'
+import remarkGfm from 'remark-gfm'
 import './App.css'
 import {
   isDesktop,
@@ -55,6 +57,7 @@ function MainApp() {
   const [debouncedSearch, setDebouncedSearch] = useState('')
   const [date, setDate] = useState('')
   const [listTick, setListTick] = useState(0)
+  const [previewing, setPreviewing] = useState(false)
   const saveTimer = useRef<number | undefined>(undefined)
   const pendingNote = useRef<Note | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
@@ -299,6 +302,25 @@ function MainApp() {
                   value={activeNote.title}
                   onChange={(e) => updateActive({ title: e.target.value })}
                 />
+                <button
+                  type="button"
+                  className={`icon-btn preview-toggle${previewing ? ' active' : ''}`}
+                  aria-label={previewing ? '返回编辑' : '预览'}
+                  title={previewing ? '返回编辑' : '预览'}
+                  onClick={() => setPreviewing((v) => !v)}
+                >
+                  {previewing ? (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 20l4.5-1 10.3-10.3a2.15 2.15 0 0 0-3.05-3.05L5.5 15.9 4 20z" />
+                      <path d="M13.5 7.5l3 3" />
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+                      <circle cx="12" cy="12" r="2.8" />
+                    </svg>
+                  )}
+                </button>
                 {isDesktop && (
                   <button
                     type="button"
@@ -327,12 +349,24 @@ function MainApp() {
                   </svg>
                 </button>
               </div>
-              <textarea
-                className="note-content"
-                placeholder="写点什么…"
-                value={activeNote.content}
-                onChange={(e) => updateActive({ content: e.target.value })}
-              />
+              {previewing ? (
+                <div className="note-preview markdown-body">
+                  {activeNote.content.trim() ? (
+                    <Markdown remarkPlugins={[remarkGfm]}>
+                      {activeNote.content}
+                    </Markdown>
+                  ) : (
+                    <p className="preview-empty">没有内容</p>
+                  )}
+                </div>
+              ) : (
+                <textarea
+                  className="note-content"
+                  placeholder="写点什么…"
+                  value={activeNote.content}
+                  onChange={(e) => updateActive({ content: e.target.value })}
+                />
+              )}
               <footer className="editor-footer">
                 <span>{SAVE_LABEL[saveState]}</span>
                 <span>更新于 {formatTime(activeNote.updatedAt)}</span>
@@ -366,6 +400,7 @@ function MainApp() {
 function PinNote({ noteId }: { noteId: string }) {
   const [note, setNote] = useState<Note | null>(null)
   const [missing, setMissing] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   const saveTimer = useRef<number | undefined>(undefined)
   const pendingNote = useRef<Note | null>(null)
 
@@ -426,6 +461,25 @@ function PinNote({ noteId }: { noteId: string }) {
           <button
             type="button"
             className="pin-action"
+            aria-label={previewing ? '返回编辑' : '预览'}
+            title={previewing ? '返回编辑' : '预览'}
+            onClick={() => setPreviewing((v) => !v)}
+          >
+            {previewing ? (
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 20l4.5-1 10.3-10.3a2.15 2.15 0 0 0-3.05-3.05L5.5 15.9 4 20z" />
+                <path d="M13.5 7.5l3 3" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+                <circle cx="12" cy="12" r="2.8" />
+              </svg>
+            )}
+          </button>
+          <button
+            type="button"
+            className="pin-action"
             aria-label="便笺列表"
             title="便笺列表"
             onClick={() => window.desktop?.pin.showMain()}
@@ -464,12 +518,22 @@ function PinNote({ noteId }: { noteId: string }) {
         value={note.title}
         onChange={(e) => update({ title: e.target.value })}
       />
-      <textarea
-        className="pin-content"
-        placeholder="写点什么…"
-        value={note.content}
-        onChange={(e) => update({ content: e.target.value })}
-      />
+      {previewing ? (
+        <div className="pin-preview markdown-body">
+          {note.content.trim() ? (
+            <Markdown remarkPlugins={[remarkGfm]}>{note.content}</Markdown>
+          ) : (
+            <p className="preview-empty">没有内容</p>
+          )}
+        </div>
+      ) : (
+        <textarea
+          className="pin-content"
+          placeholder="写点什么…"
+          value={note.content}
+          onChange={(e) => update({ content: e.target.value })}
+        />
+      )}
     </div>
   )
 }
