@@ -2,8 +2,27 @@
   "name": "sticky-notes",
   "private": true,
   "version": "1.0.0",
-  "description": "本地便签桌面应用",
-  "author": "local",
+  "description": "基于 Electron 的本地便签桌面应用，支持 Markdown 预览与桌面钉住",
+  "author": "shiminghui",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tdfyg/sticky-notes.git"
+  },
+  "homepage": "https://github.com/tdfyg/sticky-notes#readme",
+  "bugs": {
+    "url": "https://github.com/tdfyg/sticky-notes/issues"
+  },
+  "keywords": [
+    "electron",
+    "sticky-notes",
+    "notes",
+    "markdown",
+    "desktop",
+    "react",
+    "vite",
+    "便签"
+  ],
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
