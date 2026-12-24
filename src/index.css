@@ -1,0 +1,43 @@
+:root {
+  --bg: #f1ece2;
+  --sidebar-bg: #e7e0d2;
+  --paper: #fffdf5;
+  --card: #fffaf0;
+  --card-active: #fff3c4;
+  --ink: #3d362b;
+  --ink-soft: #857b6b;
+  --ink-faint: #a89e8d;
+  --accent: #e2963a;
+  --border: #d9d0bf;
+  --danger: #d9534f;
+
+  font-family:
+    system-ui, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+  user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+}

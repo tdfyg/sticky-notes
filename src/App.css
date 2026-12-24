@@ -1,0 +1,405 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.app svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 标题栏 ---------- */
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding-left: 16px;
+  background: var(--sidebar-bg);
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+
+.titlebar-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: var(--ink-soft);
+}
+
+.app-badge {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: linear-gradient(135deg, #ffd66b, #efa63a);
+  transform: rotate(8deg);
+  box-shadow: 0 1px 2px rgba(160, 110, 30, 0.35);
+}
+
+.window-controls {
+  display: flex;
+  height: 100%;
+  -webkit-app-region: no-drag;
+}
+
+.window-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.window-controls button:hover {
+  background: rgba(0, 0, 0, 0.08);
+  color: var(--ink);
+}
+
+.window-controls button.close:hover {
+  background: #e81123;
+  color: #fff;
+}
+
+.window-controls svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.6;
+}
+
+/* ---------- 主体布局 ---------- */
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ---------- 侧边栏 ---------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  width: 268px;
+  flex-shrink: 0;
+  min-height: 0;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--border);
+}
+
+.sidebar-head {
+  padding: 4px 12px 12px;
+}
+
+.new-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(150, 100, 30, 0.3);
+  transition:
+    filter 0.15s,
+    transform 0.1s;
+}
+
+.new-btn:hover {
+  filter: brightness(1.06);
+}
+
+.new-btn:active {
+  transform: scale(0.98);
+}
+
+.new-btn svg {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2.2;
+}
+
+.note-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 10px 12px;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-list::-webkit-scrollbar {
+  width: 8px;
+}
+
+.note-list::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.14);
+  border-radius: 4px;
+}
+
+.note-list li {
+  position: relative;
+}
+
+.note-item {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.note-item:hover {
+  border-color: var(--border);
+}
+
+.note-item.active {
+  background: var(--card-active);
+  border-color: #eec96a;
+  box-shadow: 0 2px 6px rgba(180, 140, 60, 0.2);
+}
+
+.note-item-title {
+  padding-right: 20px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note-item-preview {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note-item-time {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--ink-faint);
+}
+
+.note-item-del {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background 0.15s,
+    color 0.15s;
+}
+
+.note-list li:hover .note-item-del,
+.note-item-del:focus-visible {
+  opacity: 1;
+}
+
+.note-item-del:hover {
+  background: rgba(217, 83, 79, 0.12);
+  color: var(--danger);
+}
+
+.note-item-del svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.sidebar-empty {
+  padding: 8px 0 28px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+}
+
+/* ---------- 编辑区 ---------- */
+
+.editor {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  padding: 18px;
+  background: var(--bg);
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 6px 22px rgba(90, 70, 30, 0.08);
+  overflow: hidden;
+}
+
+.paper-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 20px 0;
+}
+
+.note-title {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.note-title::placeholder {
+  color: var(--ink-faint);
+  font-weight: 600;
+}
+
+.delete-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.delete-btn:hover {
+  background: rgba(217, 83, 79, 0.1);
+  color: var(--danger);
+}
+
+.delete-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+}
+
+.note-content {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 20px 16px;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+
+.note-content::placeholder {
+  color: var(--ink-faint);
+}
+
+.editor-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 20px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+/* ---------- 空状态 ---------- */
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--ink-soft);
+}
+
+.empty svg {
+  width: 60px;
+  height: 60px;
+  stroke-width: 1.2;
+  color: #d3c7b0;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.empty-btn {
+  padding: 8px 20px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(150, 100, 30, 0.3);
+  transition: filter 0.15s;
+}
+
+.empty-btn:hover {
+  filter: brightness(1.06);
+}
