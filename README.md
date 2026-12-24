@@ -23,8 +23,8 @@
 
 前往 [Releases](https://github.com/tdfyg/sticky-notes/releases) 页面下载：
 
-- **安装版**：`便签-安装包-x.y.z.exe`
-- **便携版**：`便签-便携版-x.y.z.exe`（免安装，双击即用，数据保存在 exe 同目录 `data/` 下）
+- **安装版**：`sticky-notes-x.y.z-setup.exe`
+- **便携版**：`sticky-notes-x.y.z-portable.exe`（免安装，双击即用，数据保存在 exe 同目录 `data/` 下）
 
 系统要求：Windows 10/11 (x64)
 

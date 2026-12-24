@@ -100,10 +100,10 @@
       "shortcutName": "便签",
       "include": "build/installer.nsh",
       "deleteAppDataOnUninstall": true,
-      "artifactName": "便签-安装包-${version}.exe"
+      "artifactName": "sticky-notes-${version}-setup.${ext}"
     },
     "portable": {
-      "artifactName": "便签-便携版-${version}.exe"
+      "artifactName": "sticky-notes-${version}-portable.${ext}"
     }
   }
 }
