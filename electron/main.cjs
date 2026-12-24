@@ -8,11 +8,17 @@ const {
   screen,
 } = require('electron')
 const path = require('node:path')
+const fs = require('node:fs')
 const { randomUUID } = require('node:crypto')
 const notesDb = require('./db.cjs')
 
 // 固定应用名，让 userData 目录统一为 %APPDATA%\便签（开发版与打包版一致）
 app.setName('便签')
+// 与安装器创建快捷方式时的 AppUserModelID 保持一致，保证任务栏归组与图标显示正常
+app.setAppUserModelId('com.local.sticky-notes')
+
+// 运行时图标（窗口任务栏图标 + 托盘），打进 asar 的 electron/assets 下
+const APP_ICON = path.join(__dirname, 'assets', 'tray.ico')
 
 const isDev = process.argv.includes('--dev')
 // 开发模式下由 scripts/dev.mjs 通过环境变量传入实际地址（端口动态分配）
@@ -20,9 +26,40 @@ const DEV_URL = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5173'
 
 let mainWindow = null
 
+/**
+ * 数据目录：打包版存到安装目录（便携版为 exe 所在目录）下的 data 文件夹，
+ * 整个目录拷走即可迁移；开发模式沿用系统用户数据目录。
+ */
+function resolveDataDir() {
+  if (!app.isPackaged) return app.getPath('userData')
+  const exeDir =
+    process.env.PORTABLE_EXECUTABLE_DIR || path.dirname(app.getPath('exe'))
+  const dir = path.join(exeDir, 'data')
+  try {
+    fs.mkdirSync(dir, { recursive: true })
+    fs.accessSync(dir, fs.constants.W_OK)
+    return dir
+  } catch {
+    // 安装目录不可写（如装在 Program Files 且非管理员运行）时回退到用户数据目录
+    return app.getPath('userData')
+  }
+}
+
 function initDb() {
-  const dir = app.getPath('userData')
-  notesDb.init(path.join(dir, 'notes.db'), path.join(dir, 'notes.json'))
+  const dir = resolveDataDir()
+  const dbFile = path.join(dir, 'notes.db')
+  // 旧版本数据存在 %APPDATA%\便签，首次启动时自动拷贝迁移一次
+  if (app.isPackaged && dir !== app.getPath('userData')) {
+    const legacyDb = path.join(app.getPath('userData'), 'notes.db')
+    if (!fs.existsSync(dbFile) && fs.existsSync(legacyDb)) {
+      try {
+        fs.copyFileSync(legacyDb, dbFile)
+      } catch (err) {
+        console.error('[db] 迁移旧数据失败:', err)
+      }
+    }
+  }
+  notesDb.init(dbFile, path.join(dir, 'notes.json'))
 }
 
 function createWindow() {
@@ -32,6 +69,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 500,
     frame: false,
+    icon: APP_ICON,
     backgroundColor: '#f1ece2',
     show: false,
     webPreferences: {
@@ -74,9 +112,7 @@ function showMainWindow() {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromPath(
-    path.join(__dirname, 'assets', 'tray.ico'),
-  )
+  const icon = nativeImage.createFromPath(APP_ICON)
   tray = new Tray(icon)
   tray.setToolTip('便签')
   tray.setContextMenu(
@@ -115,6 +151,7 @@ function openPinWindow(noteId) {
     x: Math.max(workArea.x, workArea.x + workArea.width - 324 - offset),
     y: workArea.y + 48 + offset,
     frame: false,
+    icon: APP_ICON,
     alwaysOnTop: true,
     skipTaskbar: true,
     backgroundColor: '#fff3c4',

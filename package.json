@@ -77,6 +77,8 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "便签",
+      "include": "build/installer.nsh",
+      "deleteAppDataOnUninstall": true,
       "artifactName": "便签-安装包-${version}.exe"
     },
     "portable": {
