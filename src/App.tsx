@@ -45,22 +45,32 @@ function App() {
   const [loaded, setLoaded] = useState(false)
   const [saveState, setSaveState] = useState<SaveState>('idle')
   const [maximized, setMaximized] = useState(false)
+  const [search, setSearch] = useState('')
+  const [debouncedSearch, setDebouncedSearch] = useState('')
+  const [date, setDate] = useState('')
   const saveTimer = useRef<number | undefined>(undefined)
   const pendingNote = useRef<Note | null>(null)
   const titleRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search), 200)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
+  useEffect(() => {
     let cancelled = false
-    listNotes().then((list) => {
+    listNotes({ query: debouncedSearch, date }).then((list) => {
       if (cancelled) return
       setNotes(list)
-      setActiveId(list[0]?.id ?? null)
+      setActiveId((cur) =>
+        cur && list.some((n) => n.id === cur) ? cur : (list[0]?.id ?? null),
+      )
       setLoaded(true)
     })
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [debouncedSearch, date])
 
   useEffect(() => {
     window.desktop?.window.onMaximizeChange(setMaximized)
@@ -81,6 +91,10 @@ function App() {
   const handleCreate = async () => {
     const note = createNote()
     await saveNote(note)
+    // 新建时清空筛选，保证新便签可见
+    setSearch('')
+    setDebouncedSearch('')
+    setDate('')
     setNotes([note, ...notes])
     setActiveId(note.id)
     requestAnimationFrame(() => titleRef.current?.focus())
@@ -107,6 +121,7 @@ function App() {
   }
 
   const activeNote = notes.find((n) => n.id === activeId) ?? null
+  const hasFilter = Boolean(debouncedSearch.trim() || date)
 
   return (
     <div className="app">
@@ -166,6 +181,49 @@ function App() {
               新建便签
             </button>
           </div>
+          <div className="filters">
+            <div className="search-box">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="6" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                placeholder="搜索便签…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  className="search-clear"
+                  aria-label="清空搜索"
+                  onClick={() => setSearch('')}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M7 7l10 10M17 7L7 17" />
+                  </svg>
+                </button>
+              )}
+            </div>
+            <div className="date-row">
+              <input
+                type="date"
+                value={date}
+                title="按创建日期筛选"
+                aria-label="按创建日期筛选"
+                onChange={(e) => setDate(e.target.value)}
+              />
+              {date && (
+                <button
+                  type="button"
+                  className="date-clear"
+                  onClick={() => setDate('')}
+                >
+                  清除
+                </button>
+              )}
+            </div>
+          </div>
           <ul className="note-list">
             {notes.map((note) => (
               <li key={note.id}>
@@ -198,7 +256,9 @@ function App() {
             ))}
           </ul>
           {loaded && notes.length === 0 && (
-            <div className="sidebar-empty">还没有便签</div>
+            <div className="sidebar-empty">
+              {hasFilter ? '没有匹配的便签' : '还没有便签'}
+            </div>
           )}
         </aside>
 
@@ -246,7 +306,11 @@ function App() {
                   <path d="M14.5 20v-4.5a1 1 0 0 1 1-1H20" />
                   <path d="M8 9h8M8 12.5h5" />
                 </svg>
-                <p>还没有便签，新建一张开始记录吧</p>
+                <p>
+                  {hasFilter
+                    ? '没有符合条件的便签'
+                    : '还没有便签，新建一张开始记录吧'}
+                </p>
                 <button type="button" className="empty-btn" onClick={handleCreate}>
                   新建便签
                 </button>
