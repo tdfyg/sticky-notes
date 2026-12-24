@@ -6,6 +6,17 @@ contextBridge.exposeInMainWorld('desktop', {
     get: (id) => ipcRenderer.invoke('notes:get', id),
     save: (note) => ipcRenderer.invoke('notes:save', note),
     remove: (id) => ipcRenderer.invoke('notes:delete', id),
+    onSaved: (callback) => {
+      ipcRenderer.removeAllListeners('notes:saved')
+      ipcRenderer.on('notes:saved', (_event, note) => callback(note))
+    },
+  },
+  pin: {
+    toggle: (id) => ipcRenderer.invoke('pin:toggle', id),
+    onChanged: (callback) => {
+      ipcRenderer.removeAllListeners('pin:changed')
+      ipcRenderer.on('pin:changed', (_event, change) => callback(change))
+    },
   },
   window: {
     minimize: () => ipcRenderer.send('window:minimize'),

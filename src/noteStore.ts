@@ -62,3 +62,8 @@ export async function removeNote(id: string): Promise<void> {
   }
   writeLocal(readLocal().filter((n) => n.id !== id))
 }
+
+export async function togglePin(id: string): Promise<boolean> {
+  if (window.desktop) return window.desktop.pin.toggle(id)
+  return false
+}

@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import './App.css'
-import { isDesktop, listNotes, removeNote, saveNote } from './noteStore'
+import {
+  isDesktop,
+  listNotes,
+  removeNote,
+  saveNote,
+  togglePin,
+} from './noteStore'
 import type { Note } from './types'
 
 const SAVE_DELAY = 400
@@ -39,7 +45,7 @@ const SAVE_LABEL: Record<SaveState, string> = {
   saved: '已保存',
 }
 
-function App() {
+function MainApp() {
   const [notes, setNotes] = useState<Note[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -74,6 +80,16 @@ function App() {
 
   useEffect(() => {
     window.desktop?.window.onMaximizeChange(setMaximized)
+  }, [])
+
+  useEffect(() => {
+    // 其他窗口（钉在桌面小窗）保存或钉住状态变化时同步
+    window.desktop?.notes.onSaved((note) => {
+      setNotes((prev) => prev.map((n) => (n.id === note.id ? note : n)))
+    })
+    window.desktop?.pin.onChanged(({ id, pinned }) => {
+      setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned } : n)))
+    })
   }, [])
 
   const scheduleSave = useCallback((note: Note) => {
@@ -118,6 +134,11 @@ function App() {
     const nextNote: Note = { ...current, ...patch, updatedAt: Date.now() }
     setNotes((prev) => prev.map((n) => (n.id === activeId ? nextNote : n)))
     scheduleSave(nextNote)
+  }
+
+  const handlePin = async (id: string) => {
+    const pinned = await togglePin(id)
+    setNotes((prev) => prev.map((n) => (n.id === id ? { ...n, pinned } : n)))
   }
 
   const activeNote = notes.find((n) => n.id === activeId) ?? null
@@ -273,6 +294,20 @@ function App() {
                   value={activeNote.title}
                   onChange={(e) => updateActive({ title: e.target.value })}
                 />
+                {isDesktop && (
+                  <button
+                    type="button"
+                    className={`icon-btn${activeNote.pinned ? ' active' : ''}`}
+                    aria-label={activeNote.pinned ? '取消钉在桌面' : '钉在桌面'}
+                    title={activeNote.pinned ? '取消钉在桌面' : '钉在桌面'}
+                    onClick={() => handlePin(activeNote.id)}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M9 4h6l-1 6 3 3v1H7v-1l3-3-1-6z" />
+                      <path d="M12 14v6" />
+                    </svg>
+                  </button>
+                )}
                 <button
                   type="button"
                   className="delete-btn"
@@ -321,6 +356,99 @@ function App() {
       </div>
     </div>
   )
+}
+
+function PinNote({ noteId }: { noteId: string }) {
+  const [note, setNote] = useState<Note | null>(null)
+  const [missing, setMissing] = useState(false)
+  const saveTimer = useRef<number | undefined>(undefined)
+  const pendingNote = useRef<Note | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    window.desktop?.notes.get(noteId).then((n) => {
+      if (cancelled) return
+      if (n) setNote(n)
+      else setMissing(true)
+    })
+    window.desktop?.notes.onSaved((incoming) => {
+      if (incoming.id !== noteId) return
+      setNote((cur) =>
+        cur && incoming.updatedAt > cur.updatedAt ? incoming : cur,
+      )
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [noteId])
+
+  const update = (patch: Partial<Pick<Note, 'title' | 'content'>>) => {
+    if (!note) return
+    const next: Note = { ...note, ...patch, updatedAt: Date.now() }
+    setNote(next)
+    pendingNote.current = next
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current = window.setTimeout(() => {
+      const toSave = pendingNote.current
+      pendingNote.current = null
+      if (toSave) saveNote(toSave)
+    }, SAVE_DELAY)
+  }
+
+  if (missing) {
+    return (
+      <div className="pin-window">
+        <div className="pin-bar">
+          <span className="pin-bar-title">便签</span>
+        </div>
+        <div className="pin-missing">便签不存在或已被删除</div>
+      </div>
+    )
+  }
+  if (!note) return null
+
+  return (
+    <div className="pin-window">
+      <div className="pin-bar">
+        <span className="pin-bar-title">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M9 4h6l-1 6 3 3v1H7v-1l3-3-1-6z" />
+            <path d="M12 14v6" />
+          </svg>
+          钉在桌面
+        </span>
+        <button
+          type="button"
+          className="pin-close"
+          aria-label="取消钉住"
+          title="取消钉住"
+          onClick={() => window.desktop?.pin.toggle(noteId)}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 7l10 10M17 7L7 17" />
+          </svg>
+        </button>
+      </div>
+      <input
+        className="pin-title"
+        placeholder="标题"
+        value={note.title}
+        onChange={(e) => update({ title: e.target.value })}
+      />
+      <textarea
+        className="pin-content"
+        placeholder="写点什么…"
+        value={note.content}
+        onChange={(e) => update({ content: e.target.value })}
+      />
+    </div>
+  )
+}
+
+const pinNoteId = new URLSearchParams(window.location.search).get('pin')
+
+function App() {
+  return pinNoteId ? <PinNote noteId={pinNoteId} /> : <MainApp />
 }
 
 export default App

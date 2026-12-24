@@ -4,7 +4,8 @@
   height: 100%;
 }
 
-.app svg {
+.app svg,
+.pin-window svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -442,6 +443,38 @@
   stroke-width: 1.6;
 }
 
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--ink);
+}
+
+.icon-btn.active {
+  background: rgba(226, 150, 58, 0.16);
+  color: var(--accent);
+}
+
+.icon-btn svg {
+  width: 17px;
+  height: 17px;
+  stroke-width: 1.6;
+}
+
 .note-content {
   flex: 1;
   min-height: 0;
@@ -510,4 +543,103 @@
 
 .empty-btn:hover {
   filter: brightness(1.06);
+}
+
+/* ---------- 钉在桌面的便签小窗 ---------- */
+
+.pin-window {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0 14px 12px;
+  background: linear-gradient(180deg, #fff6cf, #fdeeb0);
+}
+
+.pin-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  margin: 0 -14px;
+  padding: 0 8px 0 12px;
+  flex-shrink: 0;
+  -webkit-app-region: drag;
+}
+
+.pin-bar-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: #a08a4f;
+}
+
+.pin-bar-title svg {
+  width: 12px;
+  height: 12px;
+}
+
+.pin-close {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #a08a4f;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.pin-close:hover {
+  background: rgba(160, 130, 60, 0.18);
+  color: #7a6530;
+}
+
+.pin-close svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+.pin-title {
+  padding: 2px 0 6px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: #4a3f24;
+}
+
+.pin-title::placeholder,
+.pin-content::placeholder {
+  color: #b7a468;
+}
+
+.pin-content {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.75;
+  color: #4a3f24;
+}
+
+.pin-missing {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: #a08a4f;
 }

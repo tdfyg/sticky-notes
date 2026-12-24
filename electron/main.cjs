@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron')
+const { app, BrowserWindow, ipcMain, screen } = require('electron')
 const path = require('node:path')
 const notesDb = require('./db.cjs')
 
@@ -50,11 +50,90 @@ function createWindow() {
   }
 }
 
+const pinWindows = new Map()
+
+function broadcast(channel, payload, excludeWebContentsId) {
+  for (const win of BrowserWindow.getAllWindows()) {
+    if (win.webContents.id !== excludeWebContentsId) {
+      win.webContents.send(channel, payload)
+    }
+  }
+}
+
+function openPinWindow(noteId) {
+  const existing = pinWindows.get(noteId)
+  if (existing && !existing.isDestroyed()) {
+    existing.show()
+    existing.focus()
+    return
+  }
+  const { workArea } = screen.getPrimaryDisplay()
+  const offset = pinWindows.size * 28
+  const win = new BrowserWindow({
+    width: 300,
+    height: 320,
+    minWidth: 220,
+    minHeight: 180,
+    x: Math.max(workArea.x, workArea.x + workArea.width - 324 - offset),
+    y: workArea.y + 48 + offset,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    backgroundColor: '#fff3c4',
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  })
+  pinWindows.set(noteId, win)
+  win.once('ready-to-show', () => win.show())
+  win.on('closed', () => {
+    pinWindows.delete(noteId)
+    // 直接关闭窗口也视为取消钉住
+    if (notesDb.get(noteId)?.pinned) {
+      notesDb.setPinned(noteId, false)
+      broadcast('pin:changed', { id: noteId, pinned: false })
+    }
+  })
+  if (isDev) {
+    win.loadURL(`${DEV_URL}?pin=${encodeURIComponent(noteId)}`)
+  } else {
+    win.loadFile(path.join(__dirname, '..', 'dist', 'index.html'), {
+      query: { pin: noteId },
+    })
+  }
+}
+
+function closePinWindow(noteId) {
+  const win = pinWindows.get(noteId)
+  if (win && !win.isDestroyed()) win.close()
+}
+
 function registerIpc() {
   ipcMain.handle('notes:list', (_event, filters) => notesDb.list(filters))
   ipcMain.handle('notes:get', (_event, id) => notesDb.get(id))
-  ipcMain.handle('notes:save', (_event, note) => notesDb.save(note))
-  ipcMain.handle('notes:delete', (_event, id) => notesDb.remove(id))
+  ipcMain.handle('notes:save', (event, note) => {
+    const result = notesDb.save(note)
+    broadcast('notes:saved', note, event.sender.id)
+    return result
+  })
+  ipcMain.handle('notes:delete', (_event, id) => {
+    notesDb.remove(id)
+    closePinWindow(id)
+  })
+
+  ipcMain.handle('pin:toggle', (_event, id) => {
+    const note = notesDb.get(id)
+    if (!note) return false
+    const pinned = !note.pinned
+    notesDb.setPinned(id, pinned)
+    if (pinned) openPinWindow(id)
+    else closePinWindow(id)
+    broadcast('pin:changed', { id, pinned })
+    return pinned
+  })
 
   ipcMain.on('window:minimize', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.minimize()
@@ -74,6 +153,11 @@ app.whenReady().then(() => {
   initDb()
   registerIpc()
   createWindow()
+
+  // 恢复上次钉在桌面的便签
+  for (const note of notesDb.list()) {
+    if (note.pinned) openPinWindow(note.id)
+  }
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()

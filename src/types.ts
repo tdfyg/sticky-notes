@@ -18,6 +18,11 @@ interface DesktopApi {
     get: (id: string) => Promise<Note | null>
     save: (note: Note) => Promise<boolean>
     remove: (id: string) => Promise<void>
+    onSaved: (callback: (note: Note) => void) => void
+  }
+  pin: {
+    toggle: (id: string) => Promise<boolean>
+    onChanged: (callback: (change: { id: string; pinned: boolean }) => void) => void
   }
   window: {
     minimize: () => void
