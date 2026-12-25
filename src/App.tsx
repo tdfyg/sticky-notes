@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './App.css'
@@ -45,6 +46,101 @@ const SAVE_LABEL: Record<SaveState, string> = {
   idle: '',
   saving: '保存中…',
   saved: '已保存',
+}
+
+const INDENT = '  '
+
+interface TextChange {
+  at: number
+  insert: number
+  remove: number
+}
+
+function mapPosition(pos: number, changes: TextChange[]): number {
+  let next = pos
+  for (const change of changes) {
+    if (change.insert > 0) {
+      if (change.at <= pos) next += change.insert
+    } else if (change.at < pos) {
+      next -= Math.min(change.remove, pos - change.at)
+    }
+  }
+  return next
+}
+
+function indentBlock(
+  value: string,
+  start: number,
+  end: number,
+  outdent: boolean,
+): { next: string; start: number; end: number } | null {
+  const lineStart = value.lastIndexOf('\n', start - 1) + 1
+  // 选区正好结束在行首时，不把下一行计入缩进范围
+  const blockEnd = end > start && value[end - 1] === '\n' ? end - 1 : end
+  const nl = value.indexOf('\n', blockEnd)
+  const lineEnd = nl === -1 ? value.length : nl
+
+  const changes: TextChange[] = []
+  let lineOffset = lineStart
+  for (const line of value.slice(lineStart, lineEnd).split('\n')) {
+    if (outdent) {
+      const remove = line.startsWith('\t')
+        ? 1
+        : Math.min(/^ +/.exec(line)?.[0].length ?? 0, INDENT.length)
+      if (remove > 0) changes.push({ at: lineOffset, insert: 0, remove })
+    } else {
+      changes.push({ at: lineOffset, insert: INDENT.length, remove: 0 })
+    }
+    lineOffset += line.length + 1
+  }
+  if (changes.length === 0) return null
+
+  let next = ''
+  let prev = 0
+  for (const change of changes) {
+    next += value.slice(prev, change.at)
+    if (change.insert > 0) next += INDENT
+    prev = change.at + change.remove
+  }
+  next += value.slice(prev)
+
+  return {
+    next,
+    start: mapPosition(start, changes),
+    end: mapPosition(end, changes),
+  }
+}
+
+function handleTabKey(
+  e: KeyboardEvent<HTMLTextAreaElement>,
+  onValueChange: (value: string) => void,
+) {
+  if (e.key !== 'Tab' || e.ctrlKey || e.altKey || e.metaKey) return
+  e.preventDefault()
+  const el = e.currentTarget
+  const { value } = el
+  const start = el.selectionStart
+  const end = el.selectionEnd
+
+  let next: string
+  let nextStart: number
+  let nextEnd: number
+
+  if (!e.shiftKey && start === end) {
+    next = value.slice(0, start) + INDENT + value.slice(end)
+    nextStart = nextEnd = start + INDENT.length
+  } else {
+    const result = indentBlock(value, start, end, e.shiftKey)
+    if (!result) return
+    next = result.next
+    nextStart = result.start
+    nextEnd = result.end
+  }
+
+  onValueChange(next)
+  requestAnimationFrame(() => {
+    el.setSelectionRange(nextStart, nextEnd)
+  })
 }
 
 function MainApp() {
@@ -365,6 +461,9 @@ function MainApp() {
                   placeholder="写点什么…"
                   value={activeNote.content}
                   onChange={(e) => updateActive({ content: e.target.value })}
+                  onKeyDown={(e) =>
+                    handleTabKey(e, (content) => updateActive({ content }))
+                  }
                 />
               )}
               <footer className="editor-footer">
@@ -532,6 +631,9 @@ function PinNote({ noteId }: { noteId: string }) {
           placeholder="写点什么…"
           value={note.content}
           onChange={(e) => update({ content: e.target.value })}
+          onKeyDown={(e) =>
+            handleTabKey(e, (content) => update({ content }))
+          }
         />
       )}
     </div>
