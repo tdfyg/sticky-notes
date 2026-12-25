@@ -1,7 +1,7 @@
 {
   "name": "sticky-notes",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "基于 Electron 的本地便签桌面应用，支持 Markdown 预览与桌面钉住",
   "author": "shiminghui",
   "license": "MIT",
