@@ -41,19 +41,45 @@ function UpdateToast({ text, autoHide }: { text: string; autoHide: boolean }) {
   return <div className="update-toast">{text}</div>
 }
 
+interface ToastMessage {
+  key: string
+  text: string
+  autoHide: boolean
+}
+
 function UpdateNotice() {
   const [state, setState] = useState<UpdateState>(INITIAL_STATE)
+  const [toast, setToast] = useState<ToastMessage | null>(null)
   const [installing, setInstalling] = useState(false)
 
   useEffect(() => {
     const api = window.desktop?.update
     if (!api) return
     let active = true
+    // 初始状态只恢复常驻提示，不重放「检查中/已是最新」等一次性事件
     api.getState().then((next) => {
       if (active && next) setState(next)
     })
     api.onState((next) => {
-      if (active) setState(next)
+      if (!active) return
+      setState(next)
+      if (next.status === 'checking') {
+        setToast({
+          key: `${next.status}-${next.checkedAt}`,
+          text: '正在检查更新…',
+          autoHide: false,
+        })
+      } else if (next.status === 'not-available') {
+        setToast({
+          key: `${next.status}-${next.checkedAt}`,
+          text: next.currentVersion
+            ? `当前已是最新版本 v${next.currentVersion}`
+            : '当前已是最新版本',
+          autoHide: true,
+        })
+      } else {
+        setToast((cur) => (cur ? null : cur))
+      }
     })
     return () => {
       active = false
@@ -79,14 +105,6 @@ function UpdateNotice() {
   const showDownloading = state.status === 'downloading' && !state.dismissed
   const showError = state.status === 'error' && !state.dismissed
   const showDownloaded = state.status === 'downloaded' && !state.dismissed
-  const toastText =
-    state.status === 'checking'
-      ? '正在检查更新…'
-      : state.status === 'not-available'
-        ? state.currentVersion
-          ? `当前已是最新版本 v${state.currentVersion}`
-          : '当前已是最新版本'
-        : null
 
   return (
     <>
@@ -232,11 +250,11 @@ function UpdateNotice() {
         </div>
       )}
 
-      {toastText && (
+      {toast && (
         <UpdateToast
-          key={`${state.status}-${state.checkedAt}`}
-          text={toastText}
-          autoHide={state.status === 'not-available'}
+          key={toast.key}
+          text={toast.text}
+          autoHide={toast.autoHide}
         />
       )}
     </>

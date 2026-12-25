@@ -403,6 +403,29 @@ function dismiss() {
   setState({ dismissed: true })
 }
 
+/**
+ * 主窗口销毁（关闭到托盘）时清理一次性提示，避免从托盘重新打开主窗口时
+ * 重复展示上一次的检测结果（看起来像又重新检测了一次）。
+ */
+function onMainWindowClosed() {
+  getState()
+  if (state.status === 'checking' || state.status === 'not-available') {
+    // 手动检查的瞬时状态不跨窗口保留，并忽略本次检查后续的提示更新
+    manualCheck = false
+    state = { ...state, status: 'idle', stage: null, dismissed: false }
+    return
+  }
+  if (
+    (state.status === 'available' ||
+      state.status === 'downloaded' ||
+      state.status === 'error') &&
+    !state.dismissed
+  ) {
+    // 提示随主窗口关闭而消失，记为已处理；托盘「检查更新」可重新唤出
+    setState({ dismissed: true })
+  }
+}
+
 function openReleasePage() {
   const url = state?.releaseUrl || GITHUB_RELEASES_PAGE
   shell.openExternal(url).catch((err) => log('打开发布页失败:', err))
@@ -415,6 +438,7 @@ module.exports = {
   downloadUpdate,
   installNow,
   dismiss,
+  onMainWindowClosed,
   openReleasePage,
   // 供单元测试使用
   parseVersion,

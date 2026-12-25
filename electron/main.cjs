@@ -107,6 +107,7 @@ function createWindow() {
   )
   mainWindow.on('closed', () => {
     mainWindow = null
+    updater.onMainWindowClosed()
   })
 
   if (isDev) {
