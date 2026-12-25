@@ -35,4 +35,16 @@ contextBridge.exposeInMainWorld('desktop', {
       )
     },
   },
+  update: {
+    getState: () => ipcRenderer.invoke('update:get-state'),
+    check: () => ipcRenderer.invoke('update:check'),
+    download: () => ipcRenderer.invoke('update:download'),
+    install: () => ipcRenderer.invoke('update:install'),
+    dismiss: () => ipcRenderer.send('update:dismiss'),
+    openRelease: () => ipcRenderer.send('update:open-release'),
+    onState: (callback) => {
+      ipcRenderer.removeAllListeners('update:state')
+      ipcRenderer.on('update:state', (_event, state) => callback(state))
+    },
+  },
 })

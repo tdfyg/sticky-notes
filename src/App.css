@@ -503,6 +503,197 @@
   color: var(--ink-faint);
 }
 
+/* ---------- 更新提示 ---------- */
+
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  padding: 8px 16px;
+  background: linear-gradient(90deg, #fff3c4, #ffe9a8);
+  border-bottom: 1px solid #ecd28a;
+  color: #6b5315;
+  font-size: 12.5px;
+}
+
+.update-banner.error {
+  background: #fdecec;
+  border-bottom-color: #f0bcbc;
+  color: #9a3b38;
+}
+
+.update-banner-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.update-badge {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.update-banner.error .update-badge {
+  background: var(--danger);
+}
+
+.update-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.update-progress {
+  flex-shrink: 0;
+  width: 150px;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(160, 120, 40, 0.25);
+  overflow: hidden;
+}
+
+.update-progress-bar {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width 0.15s ease;
+}
+
+.update-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.update-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(120, 90, 30, 0.28);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  font-size: 12px;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    filter 0.15s;
+}
+
+.update-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.update-btn.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.update-btn.primary:hover {
+  background: var(--accent);
+  filter: brightness(1.06);
+}
+
+.update-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+  filter: none;
+}
+
+.update-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: rgba(50, 40, 20, 0.36);
+}
+
+.update-modal {
+  width: min(390px, calc(100vw - 48px));
+  padding: 24px 24px 20px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--paper);
+  box-shadow: 0 16px 44px rgba(60, 45, 15, 0.28);
+  color: var(--ink);
+  text-align: center;
+}
+
+.update-modal-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: rgba(226, 150, 58, 0.16);
+  color: var(--accent);
+}
+
+.update-modal-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.update-modal h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.update-modal p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.update-modal-note {
+  margin-bottom: 0;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.update-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.update-modal-actions .update-btn {
+  padding: 8px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.update-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 26px;
+  z-index: 120;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(58, 48, 28, 0.92);
+  color: #fff7e2;
+  font-size: 12.5px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
 /* ---------- 空状态 ---------- */
 
 .empty {

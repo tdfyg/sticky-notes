@@ -36,6 +36,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
@@ -70,6 +71,13 @@
       "output": "release",
       "buildResources": "build"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "tdfyg",
+        "repo": "sticky-notes"
+      }
+    ],
     "files": [
       "dist/**/*",
       "electron/**/*",

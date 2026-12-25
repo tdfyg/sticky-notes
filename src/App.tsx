@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import './App.css'
+import UpdateNotice from './UpdateNotice'
 import {
   isDesktop,
   listNotes,
@@ -295,6 +296,8 @@ function MainApp() {
           </div>
         )}
       </header>
+
+      {isDesktop && <UpdateNotice />}
 
       <div className="workspace">
         <aside className="sidebar">

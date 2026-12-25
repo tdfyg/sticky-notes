@@ -12,6 +12,7 @@ const path = require('node:path')
 const fs = require('node:fs')
 const { randomUUID } = require('node:crypto')
 const notesDb = require('./db.cjs')
+const updater = require('./updater.cjs')
 
 // 固定应用名，让 userData 目录统一为 %APPDATA%\便签（开发版与打包版一致）
 app.setName('便签')
@@ -133,14 +134,25 @@ function createTray() {
   const icon = nativeImage.createFromPath(APP_ICON)
   tray = new Tray(icon)
   tray.setToolTip('便签')
-  tray.setContextMenu(
-    Menu.buildFromTemplate([
-      { label: '显示便签列表', click: () => showMainWindow() },
-      { label: '新建便签', click: () => createPinnedNote() },
+  const template = [
+    { label: '显示便签列表', click: () => showMainWindow() },
+    { label: '新建便签', click: () => createPinnedNote() },
+    { type: 'separator' },
+  ]
+  if (app.isPackaged) {
+    template.push(
+      {
+        label: '检查更新',
+        click: () => {
+          showMainWindow()
+          updater.checkForUpdates({ manual: true }).catch(() => {})
+        },
+      },
       { type: 'separator' },
-      { label: '退出', click: () => app.quit() },
-    ]),
-  )
+    )
+  }
+  template.push({ label: '退出', click: () => app.quit() })
+  tray.setContextMenu(Menu.buildFromTemplate(template))
   tray.on('click', () => showMainWindow())
 }
 
@@ -260,6 +272,13 @@ function registerIpc() {
   ipcMain.on('window:close', (event) => {
     BrowserWindow.fromWebContents(event.sender)?.close()
   })
+
+  ipcMain.handle('update:get-state', () => updater.getState())
+  ipcMain.handle('update:check', () => updater.checkForUpdates({ manual: true }))
+  ipcMain.handle('update:download', () => updater.downloadUpdate())
+  ipcMain.handle('update:install', () => updater.installNow())
+  ipcMain.on('update:dismiss', () => updater.dismiss())
+  ipcMain.on('update:open-release', () => updater.openReleasePage())
 }
 
 // 单实例：已有实例在运行时，新实例直接退出，并唤起已有实例的主窗口
@@ -273,6 +292,7 @@ if (!app.requestSingleInstanceLock()) {
     console.log('[app] ready')
     initDb()
     registerIpc()
+    updater.init({ broadcast })
     createTray()
     createWindow()
 
